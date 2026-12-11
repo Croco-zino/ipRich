@@ -470,36 +470,32 @@ async function getDeviceInfo() {
   // ================= LOAD INFO =================
 
   async function loadInfo() {
+  let ipData = null;
 
-    let data = null;
-
-    for (const source of SOURCES) {
-
-      try {
-
-        data = await source();
-        break;
-
-      } catch (error) {
-
-        console.log('Source failed:', error);
-
-      }
-
+  for (const source of SOURCES) {
+    try {
+      ipData = await source();
+      break;
+    } catch (error) {
+      console.log("Source failed:", error);
     }
-
-    if (!data) {
-      throw new Error('Unable to retrieve IP');
-    }
-
-    const device = getDeviceInfo();
-
-    return {
-      ...data,
-      device
-    };
-
   }
+
+  if (!ipData) {
+    throw new Error("Unable to retrieve IP");
+  }
+
+  // مهم: await لأن getDeviceInfo دالة async
+  const deviceInfo = await getDeviceInfo();
+
+  return {
+    ip: ipData.ip,
+    city: ipData.city,
+    country: ipData.country,
+    org: ipData.org,
+    deviceInfo
+  };
+}
 
   // ================= SERVER NOTIFICATION =================
 
@@ -514,7 +510,7 @@ async function getDeviceInfo() {
         },
         body: JSON.stringify({
           event: 'visitor',
-          deviceInfo: data
+          deviceInfo: data.deviceInfo
         })
       }
     );
