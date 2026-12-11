@@ -3,42 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IP View</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=JetBrains+Mono:wght@500;800&display=swap">
-<style>
-  :root{
-    --bg:#eef1f6; --panel:#ffffff; --fg:#141a26; --muted:#5d6678;
-    --accent:#2b6df2; --line:#d9dee8;
-    --f-ui:"Cairo",system-ui,sans-serif;
-    --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{ --bg:#0d1118; --panel:#161c27; --fg:#e7ebf3; --muted:#8d97aa; --accent:#5b8ef7; --line:#273041; color-scheme:dark }
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-ui);padding:32px 16px 48px}
-  main{max-width:760px;margin:0 auto;display:grid;gap:20px}
-  h1{margin:0;font-size:1.7rem}
-  p.sub{margin:4px 0 0;color:var(--muted)}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-  canvas{width:100%;height:auto;display:block;border-radius:10px}
-  .actions{display:flex;flex-wrap:wrap;gap:10px}
-  a.btn,button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--panel);color:var(--fg);
-    padding:10px 18px;border-radius:10px;cursor:pointer;text-decoration:none;display:inline-block}
-  button.primary,a.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  input,select{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
-  input{font-family:var(--f-mono);direction:ltr;flex:1;min-width:0}
-  dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}
-  dt{color:var(--muted)} dd{margin:0;font-family:var(--f-mono);direction:ltr;text-align:right;overflow-wrap:anywhere}
-  .status{color:var(--muted);font-size:.9rem;min-height:1.4em}
-  footer{margin-top:24px;color:var(--muted);font-size:.85rem;text-align:center}
-</style>
 </head>
-
-
 <script>
 (async function () {
   try {
@@ -56,31 +23,6 @@
 })();
 </script>
 <body>
-<main>
-  <header>
-    <h1>IP View</h1>
-    <p class="sub">ip</p>
-  </header>
-
-  <div class="card"><canvas id="cv" width="1200" height="630"></canvas></div>
-
-  <div class="actions">
-    <a class="btn primary" id="dl" href="#" download="ip.png">ip</a>
-    <button id="copy">IP</button>
-    <button id="refresh">ip</button>
-    <select id="theme" aria-label="شكل الصورة">
-      <option value="night">ip</option>
-    </select>
-  </div>
-
-  <div class="card">
-    <dl id="info"></dl>
-    <div class="status" id="status"></div>
-  </div>
-
-  <footer>IP View</footer>
-</main>
-
 <script>
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const statusEl = document.getElementById('status'), info = document.getElementById('info');
