@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IP View</title>
+<meta name="description" content="اعرف الـ IP بتاعك جوه صورة جاهزة للتحميل.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="IP View — اعرف الـ IP بتاعك">
+<meta property="og:description" content="افتح الصفحة وشوف عنوان الـ IP بتاعك جوه صورة جاهزة للتحميل.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="IP View">
+<meta name="twitter:description" content="اعرف الـ IP بتاعك جوه صورة جاهزة للتحميل.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=JetBrains+Mono:wght@500;800&display=swap">
+<style>
+  :root{
+    --bg:#eef1f6; --panel:#ffffff; --fg:#141a26; --muted:#5d6678;
+    --accent:#2b6df2; --line:#d9dee8;
+    --f-ui:"Cairo",system-ui,sans-serif;
+    --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d1118; --panel:#161c27; --fg:#e7ebf3; --muted:#8d97aa; --accent:#5b8ef7; --line:#273041; color-scheme:dark }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-ui);padding:32px 16px 48px}
+  main{max-width:760px;margin:0 auto;display:grid;gap:20px}
+  h1{margin:0;font-size:1.7rem}
+  p.sub{margin:4px 0 0;color:var(--muted)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  canvas{width:100%;height:auto;display:block;border-radius:10px}
+  .actions{display:flex;flex-wrap:wrap;gap:10px}
+  a.btn,button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--panel);color:var(--fg);
+    padding:10px 18px;border-radius:10px;cursor:pointer;text-decoration:none;display:inline-block}
+  button.primary,a.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  input,select{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+  input{font-family:var(--f-mono);direction:ltr;flex:1;min-width:0}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}
+  dt{color:var(--muted)} dd{margin:0;font-family:var(--f-mono);direction:ltr;text-align:right;overflow-wrap:anywhere}
+  .status{color:var(--muted);font-size:.9rem;min-height:1.4em}
+  footer{margin-top:24px;color:var(--muted);font-size:.85rem;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>IP View</h1>
+    <p class="sub">بيعرض عنوان الـ IP بتاعك جوه صورة تقدر تنزّلها.</p>
+  </header>
+
+  <div class="card"><canvas id="cv" width="1200" height="630"></canvas></div>
+
+  <div class="actions">
+    <a class="btn primary" id="dl" href="#" download="ip.png">تحميل الصورة PNG</a>
+    <button id="copy">نسخ الـ IP</button>
+    <button id="refresh">تحديث</button>
+    <select id="theme" aria-label="شكل الصورة">
+      <option value="night">ليلي</option>
+      <option value="light">فاتح</option>
+      <option value="terminal">ترمينال</option>
+    </select>
+  </div>
+
+  <div class="card row">
+    <label for="manual">IP يدوي:</label>
+    <input id="manual" placeholder="مثال 41.233.10.5">
+    <button id="apply">اعرض</button>
+  </div>
+
+  <div class="card">
+    <dl id="info"></dl>
+    <div class="status" id="status"></div>
+  </div>
+
+  <footer>IP View</footer>
+</main>
+
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const statusEl = document.getElementById('status'), info = document.getElementById('info');
+const dlLink = document.getElementById('dl');
+let data = { ip: '...', city: '', country: '', org: '' };
+
+const THEMES = {
+  night:    { bg1:'#0b1a3a', bg2:'#1f4fd1', fg:'#ffffff', sub:'#b9c8f5', grid:'rgba(255,255,255,.07)' },
+  light:    { bg1:'#f5f7fb', bg2:'#dfe7fb', fg:'#14213d', sub:'#51607d', grid:'rgba(20,33,61,.06)' },
+  terminal: { bg1:'#050805', bg2:'#0c1a0c', fg:'#5dff7a', sub:'#3aa84e', grid:'rgba(93,255,122,.06)' }
+};
+
+function draw(){
+  const t = THEMES[document.getElementById('theme').value];
+  const W = cv.width, H = cv.height;
+  const g = ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,t.bg1); g.addColorStop(1,t.bg2);
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+  ctx.strokeStyle = t.grid; ctx.lineWidth = 1;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  ctx.textAlign = 'center'; ctx.direction = 'ltr';
+  ctx.fillStyle = t.sub;
+  ctx.font = '700 36px Cairo, sans-serif';
+  ctx.fillText('YOUR IP ADDRESS', W/2, 200);
+
+  let size = 130;
+  do { ctx.font = `800 ${size}px "JetBrains Mono", monospace`; size -= 4; }
+  while (ctx.measureText(data.ip).width > W - 120 && size > 24);
+  ctx.fillStyle = t.fg;
+  ctx.fillText(data.ip, W/2, 350);
+
+  const loc = [data.city, data.country].filter(Boolean).join(', ');
+  ctx.fillStyle = t.sub;
+  ctx.font = '500 34px "JetBrains Mono", monospace';
+  if (loc) ctx.fillText(loc, W/2, 440);
+  if (data.org){ ctx.font = '500 26px "JetBrains Mono", monospace'; ctx.fillText(data.org.slice(0,60), W/2, 490); }
+
+  ctx.font = '500 22px "JetBrains Mono", monospace';
+  ctx.fillText(new Date().toLocaleString('en-GB'), W/2, 580);
+
+  dlLink.href = cv.toDataURL('image/png');
+  dlLink.download = 'ip-' + data.ip.replace(/[:.]/g,'-') + '.png';
+}
+
+function renderInfo(){
+  const rows = [['IP', data.ip], ['المدينة', data.city], ['الدولة', data.country], ['مزوّد الخدمة', data.org]];
+  info.replaceChildren();
+  rows.forEach(([k,v]) => { if(!v) return;
+    const dt=document.createElement('dt'); dt.textContent=k;
+    const dd=document.createElement('dd'); dd.textContent=v;
+    info.append(dt,dd); });
+}
+
+function getJSON(url, ms=5000){
+  const c = new AbortController(); const t = setTimeout(()=>c.abort(), ms);
+  return fetch(url,{signal:c.signal, cache:'no-store'}).then(r=>{ if(!r.ok) throw r.status; return r.json(); })
+    .finally(()=>clearTimeout(t));
+}
+function getText(url, ms=5000){
+  const c = new AbortController(); const t = setTimeout(()=>c.abort(), ms);
+  return fetch(url,{signal:c.signal, cache:'no-store'}).then(r=>{ if(!r.ok) throw r.status; return r.text(); })
+    .finally(()=>clearTimeout(t));
+}
+function jsonp(url, ms=6000){
+  return new Promise((res, rej)=>{
+    const cb = '__ipcb' + Date.now() + Math.floor(Math.random()*1e4);
+    const s = document.createElement('script');
+    const done = (fn,v)=>{ clearTimeout(t); delete window[cb]; s.remove(); fn(v); };
+    const t = setTimeout(()=>done(rej,'timeout'), ms);
+    window[cb] = d => done(res,d);
+    s.onerror = ()=>done(rej,'error');
+    s.src = url + (url.includes('?')?'&':'?') + 'callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+
+// ملحوظة: ip-api.com المجاني HTTP بس (مش HTTPS) ومفيهوش CORS لـ fetch،
+// فمش هيشتغل من صفحة https زي GitHub Pages (المتصفح بيمنعه Mixed Content).
+// سايباها هنا كمحاولة إضافية عن طريق JSONP لو يوماً استضفت الصفحة على http.
+function locateViaIpApi(ip){
+  return jsonp(`http://ip-api.com/json/${ip}?lang=en`).then(j => {
+    if (j.status !== 'success') throw 0;
+    return { city: j.city || '', country: j.country || '', org: j.isp || j.org || '' };
+  });
+}
+
+const SOURCES = [
+  async()=>{ const j=await getJSON('https://ipwho.is/'); if(!j.success) throw 0;
+    return { ip:j.ip, city:j.city||'', country:j.country||'', org:(j.connection&&j.connection.isp)||'' }; },
+  async()=>{ const j=await getJSON('https://ipapi.co/json/'); if(!j.ip) throw 0;
+    return { ip:j.ip, city:j.city||'', country:j.country_name||'', org:j.org||'' }; },
+  async()=>{ const j=await getJSON('https://api64.ipify.org?format=json'); return { ip:j.ip, city:'',country:'',org:'' }; },
+  async()=>{ const t=await getText('https://1.1.1.1/cdn-cgi/trace'); const m=t.match(/ip=(.+)/);
+    if(!m) throw 0; return { ip:m[1].trim(), city:'', country:'', org:'' }; },
+  async()=>{ const t=await getText('https://icanhazip.com/'); if(!t.trim()) throw 0; return { ip:t.trim(), city:'',country:'',org:'' }; },
+  async()=>{ const j=await jsonp('https://api.ipify.org?format=jsonp'); return { ip:j.ip, city:'',country:'',org:'' }; },
+  async()=>{ const j=await jsonp('https://ipwho.is/'); if(!j.success) throw 0;
+    return { ip:j.ip, city:j.city||'', country:j.country||'', org:(j.connection&&j.connection.isp)||'' }; },
+];
+
+async function load(){
+  statusEl.textContent = 'جاري جلب الـ IP...';
+  for (const src of SOURCES){
+    try{
+      data = await src();
+      // لو المصدر رجّع IP من غير مكان، جرّب تجيب المكان من ip-api.com (http فقط، ممكن يفشل على https)
+      if (data.ip && !data.city){
+        try{ const loc = await locateViaIpApi(data.ip); data = {...data, ...loc}; } catch(e){ /* تجاهل */ }
+      }
+      statusEl.textContent=''; renderInfo(); draw(); return;
+    }
+    catch(e){ /* try next */ }
+  }
+  data = { ip:'غير متاح', city:'', country:'', org:'' };
+  statusEl.textContent = 'مقدرتش أوصل لأي خدمة IP. جرب تحدّث الصفحة أو اكتب الـ IP يدوي تحت.';
+  renderInfo(); draw();
+}
+
+document.getElementById('copy').onclick = async () => {
+  try{ await navigator.clipboard.writeText(data.ip); statusEl.textContent='اتنسخ.'; }
+  catch{ statusEl.textContent='النسخ مش متاح هنا.'; }
+};
+document.getElementById('refresh').onclick = load;
+document.getElementById('theme').onchange = draw;
+document.getElementById('apply').onclick = () => {
+  const v = document.getElementById('manual').value.trim();
+  if(!v) return;
+  data = { ip:v, city:'', country:'', org:'' }; statusEl.textContent=''; renderInfo(); draw();
+};
+
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(load);
+</script>
+</body>
+</html>
