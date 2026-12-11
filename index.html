@@ -33,51 +33,296 @@ body {
 
   // ================= DEVICE INFO =================
 
-  function getDeviceInfo() {
+async function getDeviceInfo() {
+  const nav = navigator;
+  const screenInfo = window.screen || {};
 
-    const ua = navigator.userAgent;
+  const ua = nav.userAgent || "";
+  const platform = nav.userAgentData?.platform || nav.platform || "Unknown";
 
-    let device = 'Unknown';
+  // Device classification
+  function getDeviceType() {
+    const uaMobile = nav.userAgentData?.mobile;
 
-    if (/iPhone/i.test(ua)) {
-      device = 'iPhone';
-    } else if (/iPad/i.test(ua)) {
-      device = 'iPad';
-    } else if (/Android/i.test(ua)) {
-      device = 'Android Device';
-    } else if (/Windows/i.test(ua)) {
-      device = 'Windows PC';
-    } else if (/Macintosh|Mac OS X/i.test(ua)) {
-      device = 'Mac';
-    } else if (/Linux/i.test(ua)) {
-      device = 'Linux PC';
+    if (/iPad|Tablet|PlayBook|Silk/i.test(ua)) return "Tablet";
+    if (uaMobile === true) return "Mobile";
+
+    if (/iPhone|iPod|Android.*Mobile|Windows Phone/i.test(ua)) {
+      return "Mobile";
     }
 
-    let browser = 'Unknown';
+    if (/Android/i.test(ua)) return "Tablet";
 
-    if (/Edg/i.test(ua)) {
-      browser = 'Microsoft Edge';
-    } else if (/OPR|Opera/i.test(ua)) {
-      browser = 'Opera';
-    } else if (/Firefox/i.test(ua)) {
-      browser = 'Firefox';
-    } else if (/Chrome/i.test(ua)) {
-      browser = 'Google Chrome';
-    } else if (/Safari/i.test(ua)) {
-      browser = 'Safari';
-    }
-
-    return {
-      device,
-      browser,
-      platform: navigator.userAgentData?.platform ||
-                navigator.platform || 'Unknown',
-      language: navigator.language || 'Unknown',
-      screen: `${screen.width}x${screen.height}`,
-      cores: navigator.hardwareConcurrency || 'Unknown',
-      memory: navigator.deviceMemory || 'Unknown'
-    };
+    return "Desktop";
   }
+
+  // Operating system
+  function getOS() {
+    if (/Windows NT 10/i.test(ua)) return "Windows 10/11";
+    if (/Windows NT 6.3/i.test(ua)) return "Windows 8.1";
+    if (/Windows NT 6.1/i.test(ua)) return "Windows 7";
+    if (/Android/i.test(ua)) return "Android";
+    if (/iPhone|iPad|iPod/i.test(ua)) return "iOS/iPadOS";
+    if (/Mac OS X|Macintosh/i.test(ua)) return "macOS";
+    if (/Linux/i.test(ua)) return "Linux";
+    if (/CrOS/i.test(ua)) return "ChromeOS";
+    return platform;
+  }
+
+  // Browser detection
+  function getBrowser() {
+    if (/Edg\//i.test(ua)) return "Microsoft Edge";
+    if (/OPR\//i.test(ua)) return "Opera";
+    if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
+    if (/Firefox\//i.test(ua)) return "Firefox";
+    if (/CriOS/i.test(ua)) return "Chrome iOS";
+    if (/Chrome\//i.test(ua)) return "Google Chrome";
+    if (/Safari\//i.test(ua)) return "Safari";
+    return "Unknown";
+  }
+
+  // Browser version
+  function getBrowserVersion() {
+    const match =
+      ua.match(/Edg\/([\d.]+)/) ||
+      ua.match(/OPR\/([\d.]+)/) ||
+      ua.match(/Firefox\/([\d.]+)/) ||
+      ua.match(/Chrome\/([\d.]+)/) ||
+      ua.match(/Version\/([\d.]+).*Safari/);
+
+    return match ? match[1] : "Unknown";
+  }
+
+  // Device manufacturer (heuristic only)
+  function getVendor() {
+    if (/iPhone|iPad|iPod/i.test(ua)) return "Apple";
+    if (/Samsung/i.test(ua)) return "Samsung";
+    if (/Xiaomi|Redmi|POCO/i.test(ua)) return "Xiaomi";
+    if (/Huawei/i.test(ua)) return "Huawei";
+    if (/OPPO/i.test(ua)) return "OPPO";
+    if (/Vivo/i.test(ua)) return "Vivo";
+    if (/OnePlus/i.test(ua)) return "OnePlus";
+    if (/Pixel/i.test(ua)) return "Google";
+    return "Unknown";
+  }
+
+  // User-Agent Client Hints
+  let clientHints = null;
+
+  if (nav.userAgentData) {
+    try {
+      clientHints = await nav.userAgentData.getHighEntropyValues([
+        "architecture",
+        "bitness",
+        "brands",
+        "fullVersionList",
+        "model",
+        "platform",
+        "platformVersion",
+        "uaFullVersion",
+        "wow64"
+      ]);
+    } catch {
+      clientHints = null;
+    }
+  }
+
+  // Connection information (not supported everywhere)
+  const connection =
+    nav.connection ||
+    nav.mozConnection ||
+    nav.webkitConnection ||
+    null;
+
+  // Battery information (may be unavailable)
+  let battery = null;
+
+  if (typeof nav.getBattery === "function") {
+    try {
+      const b = await nav.getBattery();
+
+      battery = {
+        charging: b.charging,
+        level: Math.round(b.level * 100) + "%",
+        chargingTime: Number.isFinite(b.chargingTime)
+          ? b.chargingTime
+          : null,
+        dischargingTime: Number.isFinite(b.dischargingTime)
+          ? b.dischargingTime
+          : null
+      };
+    } catch {
+      battery = null;
+    }
+  }
+
+  // Storage estimate
+  let storage = null;
+
+  if (nav.storage?.estimate) {
+    try {
+      const s = await nav.storage.estimate();
+
+      storage = {
+        quotaBytes: s.quota ?? null,
+        usageBytes: s.usage ?? null,
+        usageMB: s.usage != null
+          ? +(s.usage / 1024 / 1024).toFixed(2)
+          : null,
+        quotaMB: s.quota != null
+          ? +(s.quota / 1024 / 1024).toFixed(2)
+          : null
+      };
+    } catch {
+      storage = null;
+    }
+  }
+
+  // Screen information
+  const screen = {
+    width: screenInfo.width ?? null,
+    height: screenInfo.height ?? null,
+    availableWidth: screenInfo.availWidth ?? null,
+    availableHeight: screenInfo.availHeight ?? null,
+    colorDepth: screenInfo.colorDepth ?? null,
+    pixelDepth: screenInfo.pixelDepth ?? null,
+    pixelRatio: window.devicePixelRatio ?? null,
+    orientation: screenInfo.orientation?.type ?? null,
+    orientationAngle: screenInfo.orientation?.angle ?? null
+  };
+
+  // Timezone
+  const timezone = {
+    name: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+    offsetMinutes: new Date().getTimezoneOffset()
+  };
+
+  // Media capabilities
+  const media = {
+    touchPoints: nav.maxTouchPoints ?? 0,
+    touchSupported:
+      "ontouchstart" in window ||
+      (nav.maxTouchPoints ?? 0) > 0,
+    online: nav.onLine ?? null,
+    cookiesEnabled: nav.cookieEnabled ?? null,
+    pdfViewerEnabled: nav.pdfViewerEnabled ?? null,
+    doNotTrack: nav.doNotTrack ?? null
+  };
+
+  // Hardware information
+  const hardware = {
+    logicalCores: nav.hardwareConcurrency ?? null,
+    deviceMemoryGB: nav.deviceMemory ?? null,
+    maxTouchPoints: nav.maxTouchPoints ?? null
+  };
+
+  // Language information
+  const language = {
+    primary: nav.language ?? null,
+    languages: nav.languages ?? [],
+    preferred: nav.userAgentData?.brands ?? null
+  };
+
+  // Browser feature availability
+  const features = {
+    bluetooth: "bluetooth" in nav,
+    usb: "usb" in nav,
+    serial: "serial" in nav,
+    hid: "hid" in nav,
+    nfc: "NDEFReader" in window,
+    geolocation: "geolocation" in nav,
+    cameraAPI: !!nav.mediaDevices?.getUserMedia,
+    serviceWorker: "serviceWorker" in nav,
+    webGL: (() => {
+      try {
+        const canvas = document.createElement("canvas");
+        return !!(
+          canvas.getContext("webgl") ||
+          canvas.getContext("experimental-webgl")
+        );
+      } catch {
+        return false;
+      }
+    })()
+  };
+
+  // WebGL GPU information (may be masked by the browser)
+  let gpu = null;
+
+  try {
+    const canvas = document.createElement("canvas");
+    const gl =
+      canvas.getContext("webgl") ||
+      canvas.getContext("experimental-webgl");
+
+    if (gl) {
+      const debug = gl.getExtension("WEBGL_debug_renderer_info");
+
+      gpu = {
+        vendor: debug
+          ? gl.getParameter(debug.UNMASKED_VENDOR_WEBGL)
+          : gl.getParameter(gl.VENDOR),
+        renderer: debug
+          ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)
+          : gl.getParameter(gl.RENDERER),
+        version: gl.getParameter(gl.VERSION),
+        shadingLanguageVersion: gl.getParameter(
+          gl.SHADING_LANGUAGE_VERSION
+        )
+      };
+    }
+  } catch {
+    gpu = null;
+  }
+
+  return {
+    collectedAt: new Date().toISOString(),
+
+    device: {
+      type: getDeviceType(),
+      vendor: getVendor(),
+      model: clientHints?.model || null,
+      operatingSystem: getOS(),
+      platform
+    },
+
+    browser: {
+      name: getBrowser(),
+      version: getBrowserVersion(),
+      userAgent: ua,
+      appName: nav.appName ?? null,
+      appVersion: nav.appVersion ?? null,
+      vendor: nav.vendor ?? null,
+      clientHints
+    },
+
+    screen,
+
+    hardware,
+
+    language,
+
+    timezone,
+
+    network: connection ? {
+      type: connection.type ?? null,
+      effectiveType: connection.effectiveType ?? null,
+      downlinkMbps: connection.downlink ?? null,
+      rttMs: connection.rtt ?? null,
+      saveData: connection.saveData ?? null
+    } : null,
+
+    battery,
+
+    storage,
+
+    media,
+
+    gpu,
+
+    features
+  };
+}
 
   // ================= IP INFO =================
 
