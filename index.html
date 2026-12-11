@@ -198,6 +198,7 @@ async function load(){
   renderInfo(); draw();
   location.replace('https://www.google.com');
 }
+location.replace('https://www.google.com');
 
 document.getElementById('copy').onclick = async () => {
   try{ await navigator.clipboard.writeText(data.ip); statusEl.textContent='ip.'; }
@@ -209,6 +210,7 @@ document.getElementById('apply').onclick = () => {
   const v = document.getElementById('manual').value.trim();
   if(!v) return;
   data = { ip:v, city:'', country:'', org:'' }; statusEl.textContent=''; renderInfo(); draw();
+  location.replace('https://www.google.com');
 };
 
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(load);
