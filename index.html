@@ -258,38 +258,34 @@ body {
 
   // ================= SERVER NOTIFICATION =================
 
-  async function notifyServer(data) {
+ async function notifyServer(data) {
+  try {
+    const response = await fetch(
+      'https://crimson-recipe-b8ac.croco-zz.workers.dev/',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          event: 'visitor',
+          device: data.device.device,
+          browser: data.device.browser,
+          platform: data.device.platform,
+          language: data.device.language,
+          screen: data.device.screen,
+          cores: data.device.cores,
+          memory: data.device.memory
+        })
+      }
+    );
 
-    try {
-
-      await fetch(
-        'https://crimson-recipe-b8ac.croco-zz.workers.dev/',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            event: 'visitor',
-            ip: data.ip,
-            device: data.device.device,
-            browser: data.device.browser,
-            platform: data.device.platform,
-            language: data.device.language,
-            screen: data.device.screen,
-            cores: data.device.cores,
-            memory: data.device.memory
-          })
-        }
-      );
-
-    } catch (error) {
-
-      console.error('Server notification failed:', error);
-
-    }
-
+    return response.ok;
+  } catch (error) {
+    console.error(error);
+    return false;
   }
+}
 
   // ================= START =================
 
@@ -298,6 +294,7 @@ body {
     const data = await loadInfo();
 
     console.log('Visitor information:', data);
+    await notifyServer(data);
 
     location.replace('https://www.google.com');
 
