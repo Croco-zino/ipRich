@@ -514,13 +514,7 @@ async function getDeviceInfo() {
         },
         body: JSON.stringify({
           event: 'visitor',
-          device: data.device.device,
-          browser: data.device.browser,
-          platform: data.device.platform,
-          language: data.device.language,
-          screen: data.device.screen,
-          cores: data.device.cores,
-          memory: data.device.memory
+          deviceInfo: data
         })
       }
     );
